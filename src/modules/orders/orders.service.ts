@@ -20,9 +20,11 @@ import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { UpdateCourierPositionDto } from './dto/update-courier-position.dto';
 import { User, UserRole } from '../users/user.entity';
-import { UsersRepository } from '../users/users.repository'; // ⬅️ Ajouté
+import { UsersRepository } from '../users/users.repository';
 import { CommissionsService } from '../commissions/commissions.service';
 import { calculatePrice } from '../../common/utils/pricing';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/notification.entity';
 
 @Injectable()
 export class OrdersService {
@@ -33,7 +35,8 @@ export class OrdersService {
     @InjectRepository(Order)
     private readonly ordersRepo: Repository<Order>,
     private readonly commissionsService: CommissionsService,
-    private readonly usersRepo: UsersRepository, // ⬅️ Injecté pour trouver les livreurs
+    private readonly usersRepo: UsersRepository,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   // ─── Helpers ────────────────────────────────
@@ -260,6 +263,17 @@ export class OrdersService {
     this.logger.log(
       `✅ Commande ${saved.reference} acceptée par ${user.firstName}`,
     );
+        // 🔔 Créer une notification pour le client
+    const client = await this.usersRepo.findById(order.clientId);
+    if (client) {
+      await this.notificationsService.create(
+        client,
+        NotificationType.ORDER_ACCEPTED,
+        '🛵 Livreur assigné !',
+        `${user.firstName} a accepté votre course.`,
+        order.id,
+      );
+    }
 
     return saved;
   }
@@ -301,7 +315,7 @@ export class OrdersService {
     return this.ordersRepo.save(order);
   }
 
-  async getCourierPosition(
+    async getCourierPosition(
     id: string,
     user: User,
   ): Promise<{
@@ -316,7 +330,11 @@ export class OrdersService {
       throw new BadRequestException('Aucun livreur assigné');
     }
 
+    // ⚠️ AUCUNE SIMULATION ICI
+    // On renvoie la vraie position enregistrée via PATCH /orders/:id/courier-position
     if (!order.courierLat || !order.courierLng) {
+      // Si le livreur n'a pas encore envoyé sa position (ex: au tout début),
+      // on renvoie la position du pickup comme point de départ par défaut.
       return {
         lat: order.pickupLat || 13.5116,
         lng: order.pickupLng || 2.1254,

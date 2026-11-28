@@ -19,6 +19,7 @@ import { OrdersModule } from './modules/orders/orders.module';
 import { ChatsModule } from './modules/chats/chats.module';
 import { RatingsModule } from './modules/ratings/ratings.module';
 import { CommissionsModule } from './modules/commissions/commissions.module';
+import { NotificationsModule } from './modules/notifications/notifications.module'; // ⬅️ AJOUTÉ
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 
 @Module({
@@ -80,6 +81,7 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
     ChatsModule,
     RatingsModule,
     CommissionsModule,
+    NotificationsModule, // ⬅️ AJOUTÉ ICI
   ],
   providers: [
     {
