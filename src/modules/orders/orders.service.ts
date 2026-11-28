@@ -22,14 +22,14 @@ import { UpdateCourierPositionDto } from './dto/update-courier-position.dto';
 import { User, UserRole } from '../users/user.entity';
 import { UsersRepository } from '../users/users.repository';
 import { CommissionsService } from '../commissions/commissions.service';
-import { calculatePrice } from '../../common/utils/pricing';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../notifications/notification.entity';
+import { calculatePrice } from '../../common/utils/pricing';
 
 @Injectable()
 export class OrdersService {
   private readonly logger = new Logger(OrdersService.name);
-  private expo = new Expo(); // ⬅️ Instance Expo pour les notifications
+  private expo = new Expo();
 
   constructor(
     @InjectRepository(Order)
@@ -90,13 +90,13 @@ export class OrdersService {
     const saved = await this.ordersRepo.save(order);
     this.logger.log(`📦 Commande créée : ${saved.reference}`);
 
-    // 📲 NOTIFICATION PUSH AUX LIVREURS EN LIGNE
+    // 📲 Notification push aux livreurs en ligne
     try {
       const couriers = await this.usersRepo.findAll({
         where: {
           role: UserRole.COURIER,
           isOnline: true,
-          isApproved: true, // Uniquement les livreurs approuvés
+          isApproved: true,
         },
       });
 
@@ -116,7 +116,7 @@ export class OrdersService {
             )} FCFA`,
             data: { type: 'new_order', orderId: saved.id },
             priority: 'high',
-            channelId: 'orders', // Canal Android
+            channelId: 'orders',
           });
         }
       }
@@ -158,7 +158,7 @@ export class OrdersService {
     return qb.getMany();
   }
 
-  // ─── Détail ─────────────────────────────────
+  // ─── Détail d'une commande ──────────────────
   async findOne(id: string, user: User): Promise<Order> {
     const order = await this.ordersRepo.findOne({
       where: { id },
@@ -221,7 +221,7 @@ export class OrdersService {
     return saved;
   }
 
-  // ─── Accepter une commande ──────────────────
+  // ─── Accepter une commande (Livreur) ────────
   async assignCourier(
     id: string,
     courierId: string,
@@ -263,7 +263,8 @@ export class OrdersService {
     this.logger.log(
       `✅ Commande ${saved.reference} acceptée par ${user.firstName}`,
     );
-        // 🔔 Créer une notification pour le client
+
+    // 🔔 Créer une notification pour le client
     const client = await this.usersRepo.findById(order.clientId);
     if (client) {
       await this.notificationsService.create(
@@ -278,7 +279,7 @@ export class OrdersService {
     return saved;
   }
 
-  // ─── Annuler ────────────────────────────────
+  // ─── Annuler une commande ───────────────────
   async cancel(id: string, user: User): Promise<Order> {
     const order = await this.findOne(id, user);
 
@@ -315,7 +316,7 @@ export class OrdersService {
     return this.ordersRepo.save(order);
   }
 
-    async getCourierPosition(
+  async getCourierPosition(
     id: string,
     user: User,
   ): Promise<{
@@ -331,10 +332,7 @@ export class OrdersService {
     }
 
     // ⚠️ AUCUNE SIMULATION ICI
-    // On renvoie la vraie position enregistrée via PATCH /orders/:id/courier-position
     if (!order.courierLat || !order.courierLng) {
-      // Si le livreur n'a pas encore envoyé sa position (ex: au tout début),
-      // on renvoie la position du pickup comme point de départ par défaut.
       return {
         lat: order.pickupLat || 13.5116,
         lng: order.pickupLng || 2.1254,
@@ -351,7 +349,7 @@ export class OrdersService {
     };
   }
 
-  // ─── Validation transitions ─────────────────
+  // ─── Validation des transitions de statut ───
   private validateStatusTransition(
     current: OrderStatus,
     next: OrderStatus,
