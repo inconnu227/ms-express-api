@@ -21,6 +21,7 @@ import { RatingsModule } from './modules/ratings/ratings.module';
 import { CommissionsModule } from './modules/commissions/commissions.module';
 import { NotificationsModule } from './modules/notifications/notifications.module'; // ⬅️ AJOUTÉ
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { PaymentsModule } from './modules/payments/payments.module';
 
 @Module({
   imports: [
@@ -81,7 +82,8 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
     ChatsModule,
     RatingsModule,
     CommissionsModule,
-    NotificationsModule, // ⬅️ AJOUTÉ ICI
+    NotificationsModule,
+    PaymentsModule,
   ],
   providers: [
     {

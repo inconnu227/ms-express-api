@@ -9,71 +9,75 @@
  */
 
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe, Logger } from '@nestjs/common';
+import { ValidationPipe, Logger, ClassSerializerInterceptor } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { AppModule } from './app.module';
-import { AllExceptionsFilter } from './common/filters/http-exception.filter';
-import { ClassSerializerInterceptor } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { join } from 'path';
 import { NestExpressApplication } from '@nestjs/platform-express';
 
+import { AppModule } from './app.module';
+import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
 
- const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-  logger: ['error', 'warn', 'log', 'debug', 'verbose'],
-});
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: ['error', 'warn', 'log', 'debug', 'verbose'],
+  });
 
   const configService = app.get(ConfigService);
   const port = process.env.PORT || 3000;
   const apiPrefix = configService.get<string>('apiPrefix') || 'api';
-  const corsOrigin = configService.get<string>('cors.origin') || '*';
 
   // ─── CORS ───────────────────────────────────
-  // ─── CORS ───────────────────────────────────
-app.enableCors({
-  origin: [
-    'https://ms-express-admin-delta.vercel.app', 
-    'https://ms-express-admin-b1pjv3w4f-abdoul-latif.vercel.app',            
-    'http://localhost:5173',                     
-    'http://localhost:5174',                     
-    'http://localhost:8081',                    
-  ],
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
-});
+  app.enableCors({
+    origin: [
+      'https://ms-express-admin-delta.vercel.app',
+      'https://ms-express-admin-b1pjv3w4f-abdoul-latif.vercel.app',
+      'http://localhost:5173',
+      'http://localhost:5174',
+      'http://localhost:8081',
+    ],
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: [
+      'Content-Type', 
+      'Authorization', 
+      'Accept',
+      'Ipay-Payment-Type' // ⬅️ AJOUTÉ POUR IPAY MONEY
+    ], 
+  });
+
   app.useGlobalFilters(new AllExceptionsFilter());
-    // Servir les fichiers statiques (uploads)
+
+  // Servir les fichiers statiques (uploads)
   app.useStaticAssets(join(process.cwd(), 'uploads'), {
     prefix: '/uploads/',
   });
-  
+
   // ─── Préfixe global /api ────────────────────
   app.setGlobalPrefix(apiPrefix);
 
   // ─── Validation globale ─────────────────────
   app.useGlobalPipes(
     new ValidationPipe({
-      whitelist: true,           // Retire les propriétés non déclarées
-      forbidNonWhitelisted: true, // Erreur si propriétés inconnues
-      transform: true,            // Transforme automatiquement les types
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
       transformOptions: {
         enableImplicitConversion: true,
       },
     }),
   );
   app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
-  
+
   // ─── Swagger ────────────────────────────────
   const swaggerConfig = new DocumentBuilder()
     .setTitle('MS Express API')
     .setDescription(
       'API REST pour l\'application de livraison MS Express 🛵\n\n' +
-      '**Modules** : Auth, Users, Orders, Chats, Ratings',
+      '**Modules** : Auth, Users, Orders, Chats, Ratings, Payments',
     )
     .setVersion('1.0.0')
     .addBearerAuth(
@@ -92,6 +96,7 @@ app.enableCors({
     .addTag('Orders', 'Commandes et livraisons')
     .addTag('Chats', 'Messagerie client-livreur')
     .addTag('Ratings', 'Avis et notations')
+    .addTag('Payments', 'Paiements Mobile Money (iPay)') // ⬅️ AJOUTÉ
     .build();
 
   const document = SwaggerModule.createDocument(app, swaggerConfig);
@@ -105,7 +110,7 @@ app.enableCors({
   });
 
   // ─── Démarrage ──────────────────────────────
-  await app.listen(port, '0.0.0.0');  // ← écoute sur toutes les interfaces
+  await app.listen(port, '0.0.0.0'); // écoute sur toutes les interfaces
 
   logger.log('════════════════════════════════════════════════');
   logger.log(`🚀 MS Express API démarrée !`);
