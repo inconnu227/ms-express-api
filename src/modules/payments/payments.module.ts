@@ -6,7 +6,7 @@ import { PaymentsController } from './payments.controller';
 @Module({
   imports: [
     HttpModule.register({
-      timeout: 10000, // 10 secondes max
+      timeout: 10000,
       maxRedirects: 3,
     }),
   ],

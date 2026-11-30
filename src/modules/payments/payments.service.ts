@@ -3,6 +3,13 @@ import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { InitiatePaymentDto } from './dto/initiate-payment.dto';
 
+// Type pour la réponse d'iPay Money
+interface IpayResponse {
+  reference: string;
+  status: string;
+  message?: string;
+}
+
 @Injectable()
 export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
@@ -13,27 +20,24 @@ export class PaymentsService {
 
   async initiatePayment(dto: InitiatePaymentDto) {
     try {
-      // Le type de paiement est passé dans l'en-tête "Ipay-Payment-Type"
-      // Les valeurs possibles : mobile (Airtel/Wave), nita_online (MyNita), amanata (Amana)
-      
       const payload = {
         amount: dto.amount,
         currency: 'XOF',
-        country: 'NE', // Niger
+        country: 'NE',
         msisdn: dto.phone,
-        transaction_id: dto.orderId, // Ta référence (ex: MS-ABC123)
-        customer_name: 'Client MS Express', // Optionnel
+        transaction_id: dto.orderId,
+        customer_name: 'Client MS Express',
       };
 
       this.logger.log(`💳 Initiation paiement iPay pour ${dto.orderId}...`);
 
       const response = await firstValueFrom(
-        this.httpService.post(this.IPAY_API_URL, payload, {
+        this.httpService.post<IpayResponse>(this.IPAY_API_URL, payload, {
           headers: {
             'Authorization': `Bearer ${this.SECRET_KEY}`,
             'Content-Type': 'application/json',
-            'Ipay-Payment-Type': dto.operator, // 'mobile', 'nita_online' ou 'amanata'
-            'Ipay-Target-Environment': 'sandbox', // ⚠️ 'sandbox' pour l'instant
+            'Ipay-Payment-Type': dto.operator,
+            'Ipay-Target-Environment': process.env.IPAYMONEY_ENVIRONMENT || 'sandbox',
           },
         }),
       );
