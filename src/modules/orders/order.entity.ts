@@ -186,4 +186,12 @@ export class Order {
   @ApiProperty({ description: 'Date d\'annulation', required: false })
   @Column({ type: 'timestamp', nullable: true })
   cancelledAt?: Date;
+
+    @ApiProperty({ description: 'Commande payée ?', default: false })
+  @Column({ type: 'boolean', default: false })
+  isPaid: boolean;
+
+  @ApiProperty({ description: 'Date de paiement', required: false })
+  @Column({ type: 'timestamp', nullable: true })
+  paidAt?: Date;
 }

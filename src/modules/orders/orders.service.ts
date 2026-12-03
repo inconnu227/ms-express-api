@@ -185,7 +185,7 @@ export class OrdersService {
   }
 
   // ─── Changer le statut ──────────────────────
-  async updateStatus(
+    async updateStatus(
     id: string,
     dto: UpdateOrderStatusDto,
     user: User,
@@ -199,24 +199,25 @@ export class OrdersService {
 
     if (dto.status === OrderStatus.DELIVERED) {
       order.deliveredAt = new Date();
+      
+      // ─── GESTION DE LA COMMISSION ───
+      // Si c'est du Cash : on calcule la commission immédiatement
+      // Si c'est Mobile Money : on ne calcule la commission qu'une fois le paiement validé (via le webhook)
+      if (order.paymentMethod === PaymentMethod.CASH) {
+        order.isPaid = true; // Le livreur a reçu le cash
+        order.paidAt = new Date();
+        
+        try {
+          await this.commissionsService.createForOrder(order);
+        } catch (e) {
+          this.logger.error('❌ Erreur création commission :', e);
+        }
+      }
     } else if (dto.status === OrderStatus.CANCELLED) {
       order.cancelledAt = new Date();
     }
 
     const saved = await this.ordersRepo.save(order);
-
-    // Création commission
-    if (
-      dto.status === OrderStatus.DELIVERED &&
-      previousStatus !== OrderStatus.DELIVERED
-    ) {
-      try {
-        await this.commissionsService.createForOrder(saved);
-      } catch (e) {
-        this.logger.error('❌ Erreur création commission:', e);
-      }
-    }
-
     this.logger.log(`🔄 Commande ${saved.reference} → ${dto.status}`);
     return saved;
   }
